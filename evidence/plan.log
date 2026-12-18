@@ -1,0 +1,46 @@
+\set ON_ERROR_STOP on
+create temp table prices as
+select * from mart.daily_prices;
+SELECT 10860
+analyze prices;
+ANALYZE
+alter table prices add primary key (day, sku);
+ALTER TABLE
+explain (analyze, buffers, timing off)
+select avg(price) from prices where sku = 'tea';
+                                        QUERY PLAN
+------------------------------------------------------------------------------------------
+ Aggregate  (cost=264.20..264.21 rows=1 width=32) (actual rows=1 loops=1)
+   Buffers: local hit=128
+   ->  Seq Scan on prices  (cost=0.00..263.75 rows=181 width=5) (actual rows=181 loops=1)
+         Filter: (sku = 'tea'::text)
+         Rows Removed by Filter: 10679
+         Buffers: local hit=128
+ Planning:
+   Buffers: shared hit=44, local read=1
+ Planning Time: 0.120 ms
+ Execution Time: 0.273 ms
+(10 rows)
+
+alter table prices drop constraint prices_pkey;
+ALTER TABLE
+alter table prices add primary key (sku, day);
+ALTER TABLE
+explain (analyze, buffers, timing off)
+select avg(price) from prices where sku = 'tea';
+                                                 QUERY PLAN
+------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=142.92..142.93 rows=1 width=32) (actual rows=1 loops=1)
+   Buffers: local hit=3 read=3
+   ->  Bitmap Heap Scan on prices  (cost=5.69..142.46 rows=181 width=5) (actual rows=181 loops=1)
+         Recheck Cond: (sku = 'tea'::text)
+         Heap Blocks: exact=3
+         Buffers: local hit=3 read=3
+         ->  Bitmap Index Scan on prices_pkey  (cost=0.00..5.64 rows=181 width=0) (actual rows=181 loops=1)
+               Index Cond: (sku = 'tea'::text)
+               Buffers: local read=3
+ Planning:
+   Buffers: shared hit=18, local read=1
+ Planning Time: 0.062 ms
+ Execution Time: 0.046 ms
+(13 rows)

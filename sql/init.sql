@@ -6,11 +6,13 @@ create table ods.events (
     sku text not null check (sku <> ''),
     price numeric not null check (price > 0),
     valid_from date not null,
+    category text not null check (category = split_part(sku, '_', 1)),
     primary key (sku, valid_from)
 );
 
 create table mart.daily_prices (
     sku text not null,
+    category text not null,
     day date not null,
     price numeric not null check (price > 0),
     change numeric not null,

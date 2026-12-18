@@ -1,17 +1,26 @@
 {
   "uid": "prices",
-  "title": "Цены с 1 по 14 января 2026",
+  "title": "Цены за первое полугодие 2026",
   "schemaVersion": 40,
   "timezone": "utc",
-  "time": {"from": "2026-01-01T00:00:00Z", "to": "2026-01-14T00:00:00Z"},
+  "time": {"from": "2026-01-01T00:00:00Z", "to": "2026-06-30T23:59:59Z"},
   "timepicker": {"hidden": true},
   "templating": {
     "list": [{
+      "name": "category",
+      "label": "Категория",
+      "type": "query",
+      "datasource": {"uid": "prices", "type": "postgres"},
+      "query": "select distinct category from mart.daily_prices order by category",
+      "refresh": 1,
+      "includeAll": true,
+      "current": {"text": "All", "value": "$__all"}
+    }, {
       "name": "sku",
       "label": "Товар",
       "type": "query",
       "datasource": {"uid": "prices", "type": "postgres"},
-      "query": "select distinct sku from mart.daily_prices order by sku",
+      "query": "select distinct sku from mart.daily_prices where category in (${category:sqlstring}) order by sku",
       "refresh": 1,
       "includeAll": true,
       "current": {"text": "All", "value": "$__all"}
@@ -33,16 +42,19 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Цена по дням, ₽",
+      "title": "Средняя цена по категориям, ₽",
       "gridPos": {"x": 6, "y": 0, "w": 18, "h": 10},
       "fieldConfig": {"defaults": {
         "color": {"mode": "palette-classic-by-name"},
-        "custom": {"lineInterpolation": "stepAfter", "lineWidth": 3, "showPoints": "always", "pointSize": 7}
-      }},
+        "custom": {"lineInterpolation": "stepAfter", "lineWidth": 2, "showPoints": "never"}
+      }, "overrides": [
+        {"matcher": {"id": "byName", "options": "milk"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#2471CB"}}]},
+        {"matcher": {"id": "byName", "options": "vegetables"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#D47A00"}}]}
+      ]},
       "options": {"tooltip": {"mode": "multi"}},
       "targets": [{
         "refId": "A", "format": "time_series",
-        "rawSql": "select day::timestamp as time, price::float as value, sku as metric from mart.daily_prices where sku in (${sku:sqlstring}) order by day, sku"
+        "rawSql": "select day::timestamp as time, avg(price)::float as value, category as metric from mart.daily_prices where sku in (${sku:sqlstring}) group by day, category order by day, category"
       }]
     },
     {
@@ -67,10 +79,10 @@
           "properties": [{"id": "decimals", "value": 2}]
         }]
       },
-      "gridPos": {"x": 0, "y": 10, "w": 24, "h": 6},
+      "gridPos": {"x": 0, "y": 10, "w": 24, "h": 12},
       "targets": [{
         "refId": "A", "format": "table",
-        "rawSql": "select sku as \"Товар\", count(*) as \"Дней с ценой\", min(price) as \"Минимум, ₽\", round(avg(price), 2) as \"Средняя, ₽\", max(price) as \"Максимум, ₽\", sum(change) as \"Прирост, ₽\" from mart.daily_prices where sku in (${sku:sqlstring}) group by sku order by sku"
+        "rawSql": "select sku as \"Товар\", count(*) filter (where change <> 0) as \"Изменений\", min(price) as \"Минимум, ₽\", round(avg(price), 2) as \"Средняя, ₽\", max(price) as \"Максимум, ₽\", sum(change) as \"Разница, ₽\" from mart.daily_prices where sku in (${sku:sqlstring}) group by sku order by abs(sum(change)) desc, sku"
       }]
     }
   ]

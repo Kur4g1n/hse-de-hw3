@@ -1,0 +1,115 @@
+data/base.csv
+BEGIN
+CREATE TABLE
+COPY 644
+SELECT 60
+INSERT 0 10860
+DO
+Categories, prices, changes and keys OK
+COMMIT
+select coalesce(category, 'All') as category, count(distinct sku) as products,
+       count(*) as rows, count(distinct (sku, day)) as keys, round(avg(price), 2) as avg_price,
+       count(*) filter (where change <> 0) as changes
+from mart.daily_prices group by rollup(category) order by category;
+  category  | products | rows  | keys  | avg_price | changes
+------------+----------+-------+-------+-----------+---------
+ All        |       60 | 10860 | 10860 |    260.04 |     537
+ coffee     |       10 |  1810 |  1810 |    622.26 |      97
+ fruit      |       10 |  1810 |  1810 |    356.15 |      85
+ icecream   |       10 |  1810 |  1810 |     99.00 |      87
+ milk       |       10 |  1810 |  1810 |    149.83 |      87
+ tea        |       10 |  1810 |  1810 |    169.42 |      85
+ vegetables |       10 |  1810 |  1810 |    163.57 |      96
+(7 rows)
+
+select * from mart.daily_prices where sku = 'tea' and day between '2026-01-04' and '2026-01-10' order by day;
+ sku | category |    day     | price | change
+-----+----------+------------+-------+--------
+ tea | tea      | 2026-01-04 |   100 |      0
+ tea | tea      | 2026-01-05 |   100 |      0
+ tea | tea      | 2026-01-06 |   100 |      0
+ tea | tea      | 2026-01-07 |   100 |      0
+ tea | tea      | 2026-01-08 |   100 |      0
+ tea | tea      | 2026-01-09 |   100 |      0
+ tea | tea      | 2026-01-10 |   120 |     20
+(7 rows)
+
+data/late.csv
+BEGIN
+CREATE TABLE
+COPY 19
+SELECT 19
+INSERT 0 121
+DO
+Categories, prices, changes and keys OK
+COMMIT
+select coalesce(category, 'All') as category, count(distinct sku) as products,
+       count(*) as rows, count(distinct (sku, day)) as keys, round(avg(price), 2) as avg_price,
+       count(*) filter (where change <> 0) as changes
+from mart.daily_prices group by rollup(category) order by category;
+  category  | products | rows  | keys  | avg_price | changes
+------------+----------+-------+-------+-----------+---------
+ All        |       60 | 10860 | 10860 |    259.43 |     574
+ coffee     |       10 |  1810 |  1810 |    621.01 |     103
+ fruit      |       10 |  1810 |  1810 |    354.52 |      91
+ icecream   |       10 |  1810 |  1810 |     98.81 |      93
+ milk       |       10 |  1810 |  1810 |    149.67 |      93
+ tea        |       10 |  1810 |  1810 |    169.31 |      92
+ vegetables |       10 |  1810 |  1810 |    163.27 |     102
+(7 rows)
+
+select * from mart.daily_prices where sku = 'tea' and day between '2026-01-04' and '2026-01-10' order by day;
+ sku | category |    day     | price | change
+-----+----------+------------+-------+--------
+ tea | tea      | 2026-01-04 |   100 |      0
+ tea | tea      | 2026-01-05 |   110 |     10
+ tea | tea      | 2026-01-06 |   110 |      0
+ tea | tea      | 2026-01-07 |   110 |      0
+ tea | tea      | 2026-01-08 |   110 |      0
+ tea | tea      | 2026-01-09 |   110 |      0
+ tea | tea      | 2026-01-10 |   120 |     10
+(7 rows)
+
+data/late.csv
+BEGIN
+CREATE TABLE
+COPY 19
+SELECT 0
+INSERT 0 0
+DO
+Categories, prices, changes and keys OK
+COMMIT
+select coalesce(category, 'All') as category, count(distinct sku) as products,
+       count(*) as rows, count(distinct (sku, day)) as keys, round(avg(price), 2) as avg_price,
+       count(*) filter (where change <> 0) as changes
+from mart.daily_prices group by rollup(category) order by category;
+  category  | products | rows  | keys  | avg_price | changes
+------------+----------+-------+-------+-----------+---------
+ All        |       60 | 10860 | 10860 |    259.43 |     574
+ coffee     |       10 |  1810 |  1810 |    621.01 |     103
+ fruit      |       10 |  1810 |  1810 |    354.52 |      91
+ icecream   |       10 |  1810 |  1810 |     98.81 |      93
+ milk       |       10 |  1810 |  1810 |    149.67 |      93
+ tea        |       10 |  1810 |  1810 |    169.31 |      92
+ vegetables |       10 |  1810 |  1810 |    163.27 |     102
+(7 rows)
+
+select * from mart.daily_prices where sku = 'tea' and day between '2026-01-04' and '2026-01-10' order by day;
+ sku | category |    day     | price | change
+-----+----------+------------+-------+--------
+ tea | tea      | 2026-01-04 |   100 |      0
+ tea | tea      | 2026-01-05 |   110 |     10
+ tea | tea      | 2026-01-06 |   110 |      0
+ tea | tea      | 2026-01-07 |   110 |      0
+ tea | tea      | 2026-01-08 |   110 |      0
+ tea | tea      | 2026-01-09 |   110 |      0
+ tea | tea      | 2026-01-10 |   120 |     10
+(7 rows)
+
+select sku, count(*) as days, round(avg(price),2), sum(change) as difference
+from mart.daily_prices where sku in ('tea','vegetables_pepper') group by sku order by sku;
+        sku        | days | round  | difference
+-------------------+------+--------+------------
+ tea               |  181 | 101.58 |         -6
+ vegetables_pepper |  181 | 314.81 |       -174
+(2 rows)
