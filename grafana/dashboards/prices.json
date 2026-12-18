@@ -1,0 +1,77 @@
+{
+  "uid": "prices",
+  "title": "Цены с 1 по 14 января 2026",
+  "schemaVersion": 40,
+  "timezone": "utc",
+  "time": {"from": "2026-01-01T00:00:00Z", "to": "2026-01-14T00:00:00Z"},
+  "timepicker": {"hidden": true},
+  "templating": {
+    "list": [{
+      "name": "sku",
+      "label": "Товар",
+      "type": "query",
+      "datasource": {"uid": "prices", "type": "postgres"},
+      "query": "select distinct sku from mart.daily_prices order by sku",
+      "refresh": 1,
+      "includeAll": true,
+      "current": {"text": "All", "value": "$__all"}
+    }]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Средняя цена",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "suffix: ₽", "decimals": 2, "color": {"mode": "fixed", "fixedColor": "#087E70"}}},
+      "options": {"graphMode": "none"},
+      "targets": [{
+        "refId": "A", "format": "table",
+        "rawSql": "select avg(price) from mart.daily_prices where sku in (${sku:sqlstring})"
+      }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Цена по дням, ₽",
+      "gridPos": {"x": 6, "y": 0, "w": 18, "h": 10},
+      "fieldConfig": {"defaults": {
+        "color": {"mode": "palette-classic-by-name"},
+        "custom": {"lineInterpolation": "stepAfter", "lineWidth": 3, "showPoints": "always", "pointSize": 7}
+      }},
+      "options": {"tooltip": {"mode": "multi"}},
+      "targets": [{
+        "refId": "A", "format": "time_series",
+        "rawSql": "select day::timestamp as time, price::float as value, sku as metric from mart.daily_prices where sku in (${sku:sqlstring}) order by day, sku"
+      }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Число изменений цены",
+      "gridPos": {"x": 0, "y": 5, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#345DB3"}}},
+      "options": {"graphMode": "none"},
+      "targets": [{
+        "refId": "A", "format": "table",
+        "rawSql": "select count(*) from mart.daily_prices where change <> 0 and sku in (${sku:sqlstring})"
+      }]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Цены по товарам",
+      "fieldConfig": {
+        "overrides": [{
+          "matcher": {"id": "byName", "options": "Средняя, ₽"},
+          "properties": [{"id": "decimals", "value": 2}]
+        }]
+      },
+      "gridPos": {"x": 0, "y": 10, "w": 24, "h": 6},
+      "targets": [{
+        "refId": "A", "format": "table",
+        "rawSql": "select sku as \"Товар\", count(*) as \"Дней с ценой\", min(price) as \"Минимум, ₽\", round(avg(price), 2) as \"Средняя, ₽\", max(price) as \"Максимум, ₽\", sum(change) as \"Прирост, ₽\" from mart.daily_prices where sku in (${sku:sqlstring}) group by sku order by sku"
+      }]
+    }
+  ]
+}

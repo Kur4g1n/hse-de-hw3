@@ -12,3 +12,27 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GRAFANA_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_DEFAULT_THEME: light
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DATE_FORMATS_INTERVAL_DAY: DD.MM
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:3000/api/dashboards/uid/prices
+      interval: 2s
+      timeout: 3s
+      retries: 20
