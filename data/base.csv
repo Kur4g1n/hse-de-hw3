@@ -1,0 +1,6 @@
+batch,sku,price,valid_from
+first,coffee,250,2026-01-01
+first,tea,100,2026-01-01
+second,milk,80,2026-01-10
+second,tea,120,2026-01-10
+second,tea,120,2026-01-12
